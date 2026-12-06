@@ -96,7 +96,7 @@
   .field input {
     width: 100%;
     font-family: 'IBM Plex Sans KR', sans-serif;
-    font-size: 15px;
+    font-size: 16px;
     padding: 10px 14px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -176,6 +176,7 @@
   .passage {
     font-size: 18px;
     line-height: 2.8;
+    word-break: keep-all;
     font-family: 'IBM Plex Sans KR', sans-serif;
   }
 
@@ -450,35 +451,33 @@
    answers: 배열 — 여러 정답 허용
    ============================================================ */
 const SEGMENTS = [
-  { type: 'text', text: '저는 이번 학기에 한국어를 공부해요. 매주 월요일과 수요일 아침 9시에 한국어 수업' },
+  { type: 'text', text: '저는 이번 학기에 한국어를 공부해요. 매일 아침 9시에 한국어 수업' },
   { type: 'blank', answers: ['이'], syllables: 1 },
-  { type: 'text', text: ' 있어요. 그래서 일찍 일어나요. 저는 버스' },
+  { type: 'text', text: ' 있어요. 그래서 저는 아침에 버스' },
   { type: 'blank', answers: ['로'], syllables: 1 },
-  { type: 'text', text: ' 학교에 가요. 교실은 로이스 홀 3(삼)' },
-  { type: 'blank', answers: ['층에'], syllables: 2 },
+  { type: 'text', text: ' 학교에 가요. 교실은 로이스 홀 3층' },
+  { type: 'blank', answers: ['에'], syllables: 1 },
   { type: 'text', text: ' 있어요. 선생님은 한국 사람' },
-  { type: 'blank', answers: ['이에요', '이세요'], syllables: 3 },
+  { type: 'blank', answers: ['이세요', '이에요'], syllables: 3 },
   { type: 'text', text: '. 선생님은 아주 좋' },
   { type: 'blank', answers: ['으세요'], syllables: 3 },
   { type: 'text', text: '. 친구' },
-  { type: 'blank', answers: ['들하고', '들이랑'], syllables: 3 },
-  { type: 'text', text: ' 같이 한국어를 공부해요. 한국어가 어' },
+  { type: 'blank', answers: ['하고'], syllables: 2 },
+  { type: 'text', text: ' 같이 한국어 수업을 들' },
+  { type: 'blank', answers: ['어요'], syllables: 2 },
+  { type: 'text', text: '. 한국어가 재미있어요. 하지만 어' },
   { type: 'blank', answers: ['려워요'], syllables: 3 },
-  { type: 'text', text: '. 하지만 재미있어요. 오늘은 친구와 점심을 먹' },
-  { type: 'blank', answers: ['으러'], syllables: 2 },
-  { type: 'text', text: ' 식당에 갔어요. 식당' },
-  { type: 'blank', answers: ['에', '은'], syllables: 1 },
-  { type: 'text', text: ' 사람이 많았어요. 저는 햄버거를 먹었어요. 친구' },
+  { type: 'text', text: '. 오늘은 친구와 점심' },
+  { type: 'blank', answers: ['을'], syllables: 1 },
+  { type: 'text', text: ' 먹으러 식당에 갔어요. 식당에 사람이 많' },
+  { type: 'blank', answers: ['았어요'], syllables: 3 },
+  { type: 'text', text: '. 저는 햄버거를 먹었어요. 그리고 친구' },
   { type: 'blank', answers: ['도'], syllables: 1 },
-  { type: 'text', text: ' 햄버거를 먹었어요. 저는 콜라 한 잔을 같이 마' },
-  { type: 'blank', answers: ['셨어요'], syllables: 3 },
-  { type: 'text', text: '. 오후에는 커피를 사' },
-  { type: 'blank', answers: ['러'], syllables: 1 },
-  { type: 'text', text: ' 커피숍에 갔어요. 그리고 한국 음악을 들' },
-  { type: 'blank', answers: ['었어요'], syllables: 3 },
-  { type: 'text', text: '. 다음 주 월요일에 학교' },
+  { type: 'text', text: ' 햄버거를 먹었어요. 내일 학교' },
   { type: 'blank', answers: ['에서'], syllables: 2 },
-  { type: 'text', text: ' 한국어 시험을 봐요. 그래서 이번 주말에는 안 놀고 한국어를 공' },
+  { type: 'text', text: ' 한국어 시험을 봐요. 그래서 오후에 공부' },
+  { type: 'blank', answers: ['하러'], syllables: 2 },
+  { type: 'text', text: ' 도서관에 갈 거예요. 한국어를 열심히 공' },
   { type: 'blank', answers: ['부할'], syllables: 2 },
   { type: 'text', text: ' 거예요.' },
 ];
@@ -491,6 +490,7 @@ let studentSection = '';
 let submitted = false;
 let blankElements = [];
 let isComposing = false;
+const TEST_VERSION = 'P1-v2';
 let webhookUrl = 'https://script.google.com/macros/s/AKfycbyyeCpYI3YOxEtFmemCDNzx0PWV5CmFnYHhJ-yApYNw5UGGW8m9VaFyFC2a50kksCh8Gg/exec';
 
 /* ============================================================
@@ -588,11 +588,10 @@ function buildPassage() {
       inp.addEventListener('focus', () => group.classList.add('focused'));
       inp.addEventListener('blur', () => group.classList.remove('focused'));
       inp.addEventListener('compositionstart', () => { isComposing = true; });
-inp.addEventListener('compositionend', () => {
-  isComposing = false;
-  // 모바일에서 compositionend 후 value 확정까지 딜레이 필요
-  setTimeout(() => onBlankInput(idx), 50);
-});
+      inp.addEventListener('compositionend', () => {
+        isComposing = false;
+        setTimeout(() => onBlankInput(idx), 50);
+      });
       inp.addEventListener('input', () => onBlankInput(idx));
       inp.addEventListener('keydown', e => onBlankKeyDown(e, idx));
       group.addEventListener('click', () => inp.focus());
@@ -624,13 +623,10 @@ function onBlankInput(idx) {
   cells.forEach((cell, i) => { cell.textContent = chars[i] || ''; });
   updateProgress();
 
-  // 조합 중이 아닐 때만 다음 칸으로 이동
-  // 모바일은 딜레이를 길게 줘서 조합 완료 후 이동
   if (!isComposing && chars.length >= syllables) {
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     const delay = isMobile ? 300 : 30;
     setTimeout(() => {
-      // 딜레이 후에도 여전히 음절 수 충족하는지 재확인
       const currentChars = [...inp.value];
       if (currentChars.length >= syllables) {
         const nextGroup = blankElements[idx + 1];
@@ -755,7 +751,7 @@ async function sendToSheets(data) {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, timestamp: new Date().toISOString() }),
+      body: JSON.stringify({ ...data, version: TEST_VERSION, timestamp: new Date().toISOString() }),
     });
     dot.classList.remove('pending');
     dot.style.background = '#3B6D11';
